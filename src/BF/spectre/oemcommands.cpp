@@ -145,15 +145,15 @@ void registerNvOemPlatformFunctionsSpectre()
                           ipmi::Privilege::Admin,
                           ipmi::ipmicmdRejectCtxNoParamSpectre);
 
-    // < Tor Switch Mode Get >
+    // < 3-Port Switch Mode Get >
     ipmi::registerHandler(ipmi::prioOemBase, ipmi::nvidia::netFnOemGlobal,
-                          ipmi::nvidia::app::cmdTorSwitchGetMode,
+                          ipmi::nvidia::app::cmd3PortSwitchGetMode,
                           ipmi::Privilege::Admin,
                           ipmi::ipmicmdRejectCtxNoParamSpectre);
 
-    // < Tor Switch Mode Set >
+    // < 3-Port Switch Mode Set >
     ipmi::registerHandler(ipmi::prioOemBase, ipmi::nvidia::netFnOemGlobal,
-                          ipmi::nvidia::app::cmdTorSwitchSetMode,
+                          ipmi::nvidia::app::cmd3PortSwitchSetMode,
                           ipmi::Privilege::sysIface,
                           ipmi::ipmicmdRejectCtxOneParamSpectre);
 

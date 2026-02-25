@@ -318,7 +318,9 @@ ipmi::RspType<uint8_t> ipmiBF2ResetControl(uint8_t resetOption)
             response = executeCmd("/usr/sbin/mlnx_bf2_reset_control",
                                   "arm_soft_reset");
             break;
-        case 0x03: // tor eswitch reset
+        case 0x03: // 3-port OOB switch reset
+            // Grace uses mlnx_bf2_reset_control which still expects the old
+            // argument name; update when the Grace script is renamed.
             response = executeCmd("/usr/sbin/mlnx_bf2_reset_control",
                                   "do_tor_eswitch_reset");
             break;

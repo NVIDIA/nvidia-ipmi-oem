@@ -64,14 +64,6 @@ const char* rshimSystemdObjBf =
     "/org/freedesktop/systemd1/unit/rshim_2eservice";
 const char* dbusPropertyInterface = "org.freedesktop.DBus.Properties";
 
-const char* ctlBMCtorSwitchModeService = "xyz.openbmc_project.Settings";
-const char* ctlBMCtorSwitchModeBMCObj =
-    "/xyz/openbmc_project/control/torswitchportsmode";
-const char* ctlBMCtorSwitchModeIntf =
-    "xyz.openbmc_project.Control.TorSwitchPortsMode";
-const char* ctlBMCtorSwitchMode = "TorSwitchPortsMode";
-const char* torSwitchModeSystemdObj =
-    "/org/freedesktop/systemd1/unit/torswitch_2dmode_2eservice";
 // PowerSubSystem
 const char* powerCapacityObj =
     "/xyz/openbmc_project/control/host0/PowerLimit_0";
@@ -648,49 +640,6 @@ ipmi::RspType<> ipmiNetworkReprovisioning(
     }
 }
 
-ipmi::RspType<uint8_t> ipmicmdTorSwitchSetMode(ipmi::Context::ptr ctx,
-                                               uint8_t parameter);
-
-ipmi::RspType<uint8_t> ipmiBFResetControl(ipmi::Context::ptr ctx,
-                                          uint8_t resetOption)
-{
-    int response;
-    switch (resetOption)
-    {
-        case 0x02: // arm soft reset
-            response = executeCmd("/usr/sbin/mlnx_bf_reset_control",
-                                  "arm_soft_reset");
-            break;
-        case 0x03: // tor eswitch reset
-            response = executeCmd("/usr/sbin/mlnx_bf_reset_control",
-                                  "do_tor_eswitch_reset");
-            if (!response) // switch returns to a default mode after a reset-
-                           // need to change the mode of TorSwitchPortsMode to
-                           // that mode (0x00)
-                ipmicmdTorSwitchSetMode(ctx,
-                                        ipmi::nvidia::enumTorSwitchAllowAll);
-            break;
-        case 0x04: // arm hard reset - nsrst - secondary DPU
-            response = executeCmd("/usr/sbin/mlnx_bf_reset_control",
-                                  "bf2_nic_bmc_ctrl1");
-            break;
-        case 0x05: // arm soft reset - secondary DPU
-            response = executeCmd("/usr/sbin/mlnx_bf_reset_control",
-                                  "bf2_nic_bmc_ctrl0");
-            break;
-        default:
-            return ipmi::response(ipmi::ccInvalidFieldRequest);
-    }
-
-    if (response)
-    {
-        log<level::ERR>("Reset Command failed.",
-                        phosphor::logging::entry("rc= %d", response));
-        return ipmi::response(ipmi::ccResponseError);
-    }
-
-    return ipmi::response(ipmi::ccSuccess);
-}
 ipmi::RspType<uint8_t> ipmiGetFwBootupSlotBF(uint8_t FwType)
 {
     phosphor::logging::log<phosphor::logging::level::ERR>(
@@ -936,136 +885,6 @@ ipmi::RspType<uint8_t> ipmiOemNotifyDpuBoot(ipmi::Context::ptr ctx)
     return ipmi::responseSuccess();
 }
 
-ipmi::RspType<uint8_t> ipmicmdTorSwitchGetMode(ipmi::Context::ptr ctx)
-{
-    try
-    {
-        auto method = ctx->bus->new_method_call(ctlBMCtorSwitchModeService,
-                                                ctlBMCtorSwitchModeBMCObj,
-                                                dbusPropertyInterface, "Get");
-        method.append(ctlBMCtorSwitchModeIntf, ctlBMCtorSwitchMode);
-        auto reply = ctx->bus->call(method);
-        if (reply.is_method_error())
-        {
-            log<level::ERR>("ipmicmdTorSwitchGetMode: Get Dbus error",
-                            entry("SERVICE=%s", ctlBMCtorSwitchModeService));
-            return ipmi::responseResponseError();
-        }
-
-        std::variant<std::string> variantValue;
-        reply.read(variantValue);
-
-        auto strValue = std::get<std::string>(variantValue);
-        if (strValue ==
-            "xyz.openbmc_project.Control.TorSwitchPortsMode.Modes.All")
-        {
-            return ipmi::responseSuccess(ipmi::nvidia::enumTorSwitchAllowAll);
-        }
-        if (strValue ==
-            "xyz.openbmc_project.Control.TorSwitchPortsMode.Modes.BMC")
-        {
-            return ipmi::responseSuccess(ipmi::nvidia::enumTorSwitchAllowBMC);
-        }
-        if (strValue ==
-            "xyz.openbmc_project.Control.TorSwitchPortsMode.Modes.DPU")
-        {
-            return ipmi::responseSuccess(ipmi::nvidia::enumTorSwitchAllowDPU);
-        }
-        if (strValue ==
-            "xyz.openbmc_project.Control.TorSwitchPortsMode.Modes.None")
-        {
-            return ipmi::responseSuccess(ipmi::nvidia::enumTorSwitchDenyNone);
-        }
-        if (strValue ==
-            "xyz.openbmc_project.Control.TorSwitchPortsMode.Modes.Disabled")
-        {
-            return ipmi::responseSuccess(ipmi::nvidia::enumTorSwitchDisabled);
-        }
-
-        log<level::ERR>("ipmicmdTorSwitchGetMode: Invalid Mode");
-        return ipmi::responseResponseError();
-    }
-    catch (const std::exception& e)
-    {
-        log<level::ERR>("ipmicmdTorSwitchGetMode error",
-                        entry("ERROR=%s", e.what()));
-        return ipmi::response(ipmi::ccResponseError);
-    }
-}
-
-ipmi::RspType<uint8_t> ipmicmdTorSwitchSetMode(ipmi::Context::ptr ctx,
-                                               uint8_t parameter)
-{
-    if (ctx->channel != localChannel)
-    {
-        log<level::ERR>("Running the command is allowed only from BMC");
-        return ipmi::response(ipmi::ccResponseError);
-    }
-    std::string strValue;
-    switch (parameter)
-    {
-        case ipmi::nvidia::enumTorSwitchAllowAll:
-            strValue =
-                "xyz.openbmc_project.Control.TorSwitchPortsMode.Modes.All";
-            break;
-        case ipmi::nvidia::enumTorSwitchAllowBMC:
-            strValue =
-                "xyz.openbmc_project.Control.TorSwitchPortsMode.Modes.BMC";
-            break;
-        case ipmi::nvidia::enumTorSwitchAllowDPU:
-            strValue =
-                "xyz.openbmc_project.Control.TorSwitchPortsMode.Modes.DPU";
-            break;
-        case ipmi::nvidia::enumTorSwitchDenyNone:
-            strValue =
-                "xyz.openbmc_project.Control.TorSwitchPortsMode.Modes.None";
-            break;
-        case ipmi::nvidia::enumTorSwitchDisabled:
-            strValue =
-                "xyz.openbmc_project.Control.TorSwitchPortsMode.Modes.Disabled";
-            break;
-        default:
-            log<level::ERR>("ipmicmdTorSwitchGetMode: Invalid Mode");
-            return ipmi::responseInvalidFieldRequest();
-    }
-
-    // Set Tor Switch Mode
-    try
-    {
-        std::variant<std::string> variantValue(strValue);
-
-        auto method = ctx->bus->new_method_call(ctlBMCtorSwitchModeService,
-                                                ctlBMCtorSwitchModeBMCObj,
-                                                dbusPropertyInterface, "Set");
-        method.append(ctlBMCtorSwitchModeIntf, ctlBMCtorSwitchMode,
-                      variantValue);
-        auto reply = ctx->bus->call(method);
-    }
-    catch (const std::exception& e)
-    {
-        log<level::ERR>("ipmicmdTorSwitchSetMode error",
-                        entry("ERROR=%s", e.what()));
-        return ipmi::responseUnspecifiedError();
-    }
-
-    // Restart TOR Switch Control Service
-    try
-    {
-        auto method = ctx->bus->new_method_call(systemdServiceBf,
-                                                torSwitchModeSystemdObj,
-                                                systemdUnitIntfBf, "Restart");
-        method.append("replace");
-        ctx->bus->call_noreply(method);
-    }
-    catch (const std::exception& e)
-    {
-        log<level::ERR>("Failed to restart TorSwitch Control service",
-                        phosphor::logging::entry("EXCEPTION=%s", e.what()));
-        return ipmi::responseUnspecifiedError();
-    }
-
-    return ipmi::responseSuccess(parameter);
-}
 
 /**
  * Retrieves the current status of the CredentialBootstrap property.
@@ -2734,15 +2553,6 @@ void registerNvOemPlatformFunctions()
                           ipmi::nvidia::app::cmdForceSocHardRst,
                           ipmi::Privilege::Admin, ipmi::ipmicmdForceSocHardRst);
 
-    // <BF2 and BF3 Reset Control>
-    log<level::NOTICE>(
-        "Registering ", entry("NetFn:[%02Xh], ", ipmi::nvidia::netFnOemGlobal),
-        entry("Cmd:[%02Xh]", ipmi::nvidia::app::cmdBFResetControl));
-
-    ipmi::registerHandler(ipmi::prioOemBase, ipmi::nvidia::netFnOemGlobal,
-                          ipmi::nvidia::app::cmdBFResetControl,
-                          ipmi::Privilege::Admin, ipmi::ipmiBFResetControl);
-
     // <Get FW Bootup slot>
     ipmi::registerHandler(ipmi::prioOemBase, ipmi::nvidia::netFnOemNV,
                           ipmi::nvidia::misc::cmdGetFwBootupSlot,
@@ -2911,18 +2721,6 @@ void registerNvOemPlatformFunctions()
     ipmi::registerHandler(ipmi::prioOemBase, ipmi::nvidia::netFnOemNV,
                           ipmi::nvidia::misc::cmdNotifyHostBoot,
                           ipmi::Privilege::Admin, ipmi::ipmiOemNotifyDpuBoot);
-
-    // < Tor Switch Mode Get >
-    ipmi::registerHandler(ipmi::prioOemBase, ipmi::nvidia::netFnOemGlobal,
-                          ipmi::nvidia::app::cmdTorSwitchGetMode,
-                          ipmi::Privilege::Admin,
-                          ipmi::ipmicmdTorSwitchGetMode);
-
-    // < Tor Switch Mode Set >
-    ipmi::registerHandler(ipmi::prioOemBase, ipmi::nvidia::netFnOemGlobal,
-                          ipmi::nvidia::app::cmdTorSwitchSetMode,
-                          ipmi::Privilege::sysIface,
-                          ipmi::ipmicmdTorSwitchSetMode);
 
     // < Start DPU Network-Based Reprovisioning >
     ipmi::registerHandler(ipmi::prioOemBase, ipmi::nvidia::netFnOemGlobal,

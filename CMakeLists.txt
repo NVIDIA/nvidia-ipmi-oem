@@ -149,18 +149,19 @@ else()
     SET (flag_library_sources
                 src/oemcommands.cpp src/sbmr-bootprogress.cpp
                 src/BF/oemcommands.cpp src/BF/spectre/oemcommands.cpp
-		src/BF/chassiscommands.cpp
+                src/BF/chassiscommands.cpp
     )
     elseif(BF2-OEM-COMMANDS)
     SET (flag_library_sources
                 src/oemcommands.cpp src/sbmr-bootprogress.cpp
                 src/BF/oemcommands.cpp src/BF/BF2/oemcommands.cpp
-		src/BF/chassiscommands.cpp
+                src/BF/3PortSwitchOem.cpp src/BF/chassiscommands.cpp
     )
     elseif(BF3-OEM-COMMANDS)
     SET(flag_library_sources
                 src/oemcommands.cpp src/sbmr-bootprogress.cpp
-                src/BF/oemcommands.cpp src/BF/chassiscommands.cpp
+                src/BF/oemcommands.cpp src/BF/3PortSwitchOem.cpp
+                src/BF/chassiscommands.cpp
         )
     elseif(BF4-OEM-COMMANDS)
     # UEFI/BIOS password commands only.
