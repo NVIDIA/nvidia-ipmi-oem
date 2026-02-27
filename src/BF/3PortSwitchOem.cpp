@@ -210,10 +210,6 @@ ipmi::RspType<uint8_t> ipmiBFResetControl(ipmi::Context::ptr ctx,
                 ipmicmd3PortSwitchSetMode(ctx,
                                         ipmi::nvidia::enum3PortSwitchAllowAll);
             break;
-        case 0x05: // arm soft reset - secondary DPU (BF2/BF3 only)
-            response = executeCmd("/usr/sbin/mlnx_bf_reset_control",
-                                  "bf2_nic_bmc_ctrl0");
-            break;
         default:
             return ipmi::response(ipmi::ccInvalidFieldRequest);
     }
