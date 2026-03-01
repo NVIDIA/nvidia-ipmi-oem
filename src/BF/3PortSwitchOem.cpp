@@ -26,7 +26,6 @@
 #include <sdbusplus/bus.hpp>
 
 #include <string>
-#include <variant>
 
 using namespace phosphor::logging;
 
@@ -37,11 +36,10 @@ constexpr uint8_t localChannel = 0x08;
 
 const char* ctlBMC3PortSwitchModeService = "xyz.openbmc_project.Settings";
 const char* ctlBMC3PortSwitchModeBMCObj =
-    "/xyz/openbmc_project/control/ThreePortSwitchPortsMode";
+    "/xyz/openbmc_project/control/three_port_switch_ports_mode";
 const char* ctlBMC3PortSwitchModeIntf =
     "xyz.openbmc_project.Control.ThreePortSwitchPortsMode";
 const char* ctlBMC3PortSwitchMode = "ThreePortSwitchPortsMode";
-const char* dbusPropertyInterface = "org.freedesktop.DBus.Properties";
 const char* systemdServiceBf = "org.freedesktop.systemd1";
 const char* systemdUnitIntfBf = "org.freedesktop.systemd1.Unit";
 const char* switchModeSystemdObj =
@@ -64,22 +62,17 @@ ipmi::RspType<uint8_t> ipmicmd3PortSwitchGetMode(ipmi::Context::ptr ctx)
 {
     try
     {
-        auto method = ctx->bus->new_method_call(ctlBMC3PortSwitchModeService,
-                                                ctlBMC3PortSwitchModeBMCObj,
-                                                dbusPropertyInterface, "Get");
-        method.append(ctlBMC3PortSwitchModeIntf, ctlBMC3PortSwitchMode);
-        auto reply = ctx->bus->call(method);
-        if (reply.is_method_error())
+        std::string strValue;
+        if (auto ec = ipmi::getDbusProperty(ctx, ctlBMC3PortSwitchModeService,
+                                            ctlBMC3PortSwitchModeBMCObj,
+                                            ctlBMC3PortSwitchModeIntf,
+                                            ctlBMC3PortSwitchMode, strValue);
+            ec)
         {
             log<level::ERR>("ipmicmd3PortSwitchGetMode: Get Dbus error",
                             entry("SERVICE=%s", ctlBMC3PortSwitchModeService));
             return ipmi::responseResponseError();
         }
-
-        std::variant<std::string> variantValue;
-        reply.read(variantValue);
-
-        auto strValue = std::get<std::string>(variantValue);
         if (strValue ==
             "xyz.openbmc_project.Control.ThreePortSwitchPortsMode.Modes.All")
         {
@@ -156,14 +149,10 @@ ipmi::RspType<uint8_t> ipmicmd3PortSwitchSetMode(ipmi::Context::ptr ctx,
     // Set 3-port switch mode
     try
     {
-        std::variant<std::string> variantValue(strValue);
-
-        auto method = ctx->bus->new_method_call(ctlBMC3PortSwitchModeService,
-                                                ctlBMC3PortSwitchModeBMCObj,
-                                                dbusPropertyInterface, "Set");
-        method.append(ctlBMC3PortSwitchModeIntf, ctlBMC3PortSwitchMode,
-                      variantValue);
-        auto reply = ctx->bus->call(method);
+        ipmi::setDbusProperty(ctx, ctlBMC3PortSwitchModeService,
+                              ctlBMC3PortSwitchModeBMCObj,
+                              ctlBMC3PortSwitchModeIntf,
+                              ctlBMC3PortSwitchMode, strValue);
     }
     catch (const std::exception& e)
     {
