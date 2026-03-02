@@ -180,27 +180,23 @@ ipmi::RspType<uint8_t> ipmicmd3PortSwitchSetMode(ipmi::Context::ptr ctx,
     return ipmi::responseSuccess(parameter);
 }
 
+// BF Reset Control (0xA1) — Lupine only supports sub-option 0x03
+// (3-port switch reset). arm_soft_reset (0x02) is not available on BF4;
+// see mlnx_bf_reset_control.sh for supported operations per platform.
 ipmi::RspType<uint8_t> ipmiBFResetControl(ipmi::Context::ptr ctx,
                                           uint8_t resetOption)
 {
-    int response;
-    switch (resetOption)
+    if (resetOption != 0x03)
     {
-        case 0x02: // arm soft reset
-            response = executeCmd("/usr/sbin/mlnx_bf_reset_control",
-                                  "arm_soft_reset");
-            break;
-        case 0x03: // 3-port OOB switch reset
-            response = executeCmd("/usr/sbin/mlnx_bf_reset_control",
-                                  "do_3port_switch_reset");
-            if (!response) // switch returns to a default mode after a reset-
-                           // need to change the 3-port switch ports mode to
-                           // that mode (0x00)
-                ipmicmd3PortSwitchSetMode(ctx,
-                                        ipmi::nvidia::enum3PortSwitchAllowAll);
-            break;
-        default:
-            return ipmi::response(ipmi::ccInvalidFieldRequest);
+        return ipmi::response(ipmi::ccInvalidFieldRequest);
+    }
+
+    int response = executeCmd("/usr/sbin/mlnx_bf_reset_control",
+                              "do_3port_switch_reset");
+    if (!response)
+    {
+        ipmicmd3PortSwitchSetMode(ctx,
+                                  ipmi::nvidia::enum3PortSwitchAllowAll);
     }
 
     if (response)
