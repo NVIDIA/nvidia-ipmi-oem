@@ -186,25 +186,23 @@ ipmi::RspType<uint8_t> ipmicmd3PortSwitchSetMode(ipmi::Context::ptr ctx,
 ipmi::RspType<uint8_t> ipmiBFResetControl(ipmi::Context::ptr ctx,
                                           uint8_t resetOption)
 {
+    int response = 0;
+
     if (resetOption != 0x03)
     {
         return ipmi::response(ipmi::ccInvalidFieldRequest);
     }
 
-    int response = executeCmd("/usr/sbin/mlnx_bf_reset_control",
+    response = executeCmd("/usr/sbin/mlnx_bf_reset_control",
                               "do_3port_switch_reset");
-    if (!response)
-    {
-        ipmicmd3PortSwitchSetMode(ctx,
-                                  ipmi::nvidia::enum3PortSwitchAllowAll);
-    }
-
     if (response)
     {
         log<level::ERR>("Reset Command failed.",
                         phosphor::logging::entry("rc= %d", response));
         return ipmi::response(ipmi::ccResponseError);
     }
+
+    ipmicmd3PortSwitchSetMode(ctx, ipmi::nvidia::enum3PortSwitchAllowAll);
 
     return ipmi::response(ipmi::ccSuccess);
 }
