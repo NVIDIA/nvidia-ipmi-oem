@@ -43,7 +43,7 @@ const char* ctlBMC3PortSwitchMode = "ThreePortSwitchPortsMode";
 const char* systemdServiceBf = "org.freedesktop.systemd1";
 const char* systemdUnitIntfBf = "org.freedesktop.systemd1.Unit";
 const char* switchModeSystemdObj =
-    "/org/freedesktop/systemd1/unit/3port_2dswitch_2dmode_2eservice";
+    "/org/freedesktop/systemd1/unit/eth_2dswitch_2dmode_2eservice";
 
 template <typename... ArgTypes>
 static int executeCmd(const char* path, ArgTypes&&... tArgs)
