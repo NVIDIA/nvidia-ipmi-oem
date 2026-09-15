@@ -194,7 +194,7 @@ ipmi::RspType<uint8_t> ipmiBFResetControl(ipmi::Context::ptr ctx,
     }
 
     response = executeCmd("/usr/sbin/mlnx_bf_reset_control",
-                              "do_3port_switch_reset");
+                              "do_eth_switch_reset");
     if (response)
     {
         log<level::ERR>("Reset Command failed.",
