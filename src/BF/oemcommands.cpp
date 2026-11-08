@@ -885,7 +885,6 @@ ipmi::RspType<uint8_t> ipmiOemNotifyDpuBoot(ipmi::Context::ptr ctx)
     return ipmi::responseSuccess();
 }
 
-
 /**
  * Retrieves the current status of the CredentialBootstrap property.
  *

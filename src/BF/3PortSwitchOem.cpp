@@ -18,7 +18,8 @@
 #include "oemcommands.hpp"
 #include "oemcommandsBF.hpp"
 
-#include <boost/process/child.hpp>
+#include <boost/filesystem.hpp>
+#include <boost/process/v2/process.hpp>
 #include <ipmid/api-types.hpp>
 #include <ipmid/api.hpp>
 #include <ipmid/utils.hpp>
@@ -26,6 +27,7 @@
 #include <sdbusplus/bus.hpp>
 
 #include <string>
+#include <vector>
 
 using namespace phosphor::logging;
 
@@ -48,7 +50,9 @@ const char* switchModeSystemdObj =
 template <typename... ArgTypes>
 static int executeCmd(const char* path, ArgTypes&&... tArgs)
 {
-    boost::process::child execProg(path, const_cast<char*>(tArgs)...);
+    boost::process::v2::process execProg(
+        *getIoContext(), boost::filesystem::path(path),
+        std::vector<std::string>{std::string(tArgs)...});
     execProg.wait();
     return execProg.exit_code();
 }
@@ -63,10 +67,9 @@ ipmi::RspType<uint8_t> ipmicmd3PortSwitchGetMode(ipmi::Context::ptr ctx)
     try
     {
         std::string strValue;
-        if (auto ec = ipmi::getDbusProperty(ctx, ctlBMC3PortSwitchModeService,
-                                            ctlBMC3PortSwitchModeBMCObj,
-                                            ctlBMC3PortSwitchModeIntf,
-                                            ctlBMC3PortSwitchMode, strValue);
+        if (auto ec = ipmi::getDbusProperty(
+                ctx, ctlBMC3PortSwitchModeService, ctlBMC3PortSwitchModeBMCObj,
+                ctlBMC3PortSwitchModeIntf, ctlBMC3PortSwitchMode, strValue);
             ec)
         {
             log<level::ERR>("ipmicmd3PortSwitchGetMode: Get Dbus error",
@@ -111,7 +114,7 @@ ipmi::RspType<uint8_t> ipmicmd3PortSwitchGetMode(ipmi::Context::ptr ctx)
 }
 
 ipmi::RspType<uint8_t> ipmicmd3PortSwitchSetMode(ipmi::Context::ptr ctx,
-                                               uint8_t parameter)
+                                                 uint8_t parameter)
 {
     if (ctx->channel != localChannel)
     {
@@ -149,10 +152,9 @@ ipmi::RspType<uint8_t> ipmicmd3PortSwitchSetMode(ipmi::Context::ptr ctx,
     // Set 3-port switch mode
     try
     {
-        ipmi::setDbusProperty(ctx, ctlBMC3PortSwitchModeService,
-                              ctlBMC3PortSwitchModeBMCObj,
-                              ctlBMC3PortSwitchModeIntf,
-                              ctlBMC3PortSwitchMode, strValue);
+        ipmi::setDbusProperty(
+            ctx, ctlBMC3PortSwitchModeService, ctlBMC3PortSwitchModeBMCObj,
+            ctlBMC3PortSwitchModeIntf, ctlBMC3PortSwitchMode, strValue);
     }
     catch (const std::exception& e)
     {
@@ -194,7 +196,7 @@ ipmi::RspType<uint8_t> ipmiBFResetControl(ipmi::Context::ptr ctx,
     }
 
     response = executeCmd("/usr/sbin/mlnx_bf_reset_control",
-                              "do_eth_switch_reset");
+                          "do_eth_switch_reset");
     if (response)
     {
         log<level::ERR>("Reset Command failed.",
