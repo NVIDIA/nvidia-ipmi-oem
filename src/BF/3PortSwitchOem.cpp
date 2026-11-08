@@ -152,9 +152,15 @@ ipmi::RspType<uint8_t> ipmicmd3PortSwitchSetMode(ipmi::Context::ptr ctx,
     // Set 3-port switch mode
     try
     {
-        ipmi::setDbusProperty(
-            ctx, ctlBMC3PortSwitchModeService, ctlBMC3PortSwitchModeBMCObj,
-            ctlBMC3PortSwitchModeIntf, ctlBMC3PortSwitchMode, strValue);
+        if (auto ec = ipmi::setDbusProperty(
+                ctx, ctlBMC3PortSwitchModeService, ctlBMC3PortSwitchModeBMCObj,
+                ctlBMC3PortSwitchModeIntf, ctlBMC3PortSwitchMode, strValue);
+            ec)
+        {
+            log<level::ERR>("ipmicmd3PortSwitchSetMode: Set Dbus error",
+                            entry("ERROR=%s", ec.message().c_str()));
+            return ipmi::responseUnspecifiedError();
+        }
     }
     catch (const std::exception& e)
     {
