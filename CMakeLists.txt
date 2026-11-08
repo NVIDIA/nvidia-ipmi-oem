@@ -23,6 +23,10 @@ option (GH-oem-commands
         "To support GH specific ipmi-oem-commands"
         OFF)
 
+option (x86-oem-commands
+        "To support x86 host specific ipmi-oem-commands"
+        OFF)
+
 
 option (BF3-OEM-COMMANDS
         "To support disable specific ipmi-oem-commands"
@@ -154,6 +158,11 @@ else()
 
     endif()
 
+endif()
+
+if(x86-oem-commands)
+    include_directories (${CMAKE_CURRENT_SOURCE_DIR}/x86/include)
+    list(APPEND flag_library_sources x86/src/x86oemcommands.cpp)
 endif()
 
 # IPMI metrics library
