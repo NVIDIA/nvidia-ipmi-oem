@@ -36,12 +36,12 @@ namespace
 
 constexpr uint8_t localChannel = 0x08;
 
-const char* ctlBMC3PortSwitchModeService = "xyz.openbmc_project.Settings";
-const char* ctlBMC3PortSwitchModeBMCObj =
+const char* ctlBMCEthSwitchModeService = "xyz.openbmc_project.Settings";
+const char* ctlBMCEthSwitchModeBMCObj =
     "/xyz/openbmc_project/control/three_port_switch_ports_mode";
-const char* ctlBMC3PortSwitchModeIntf =
+const char* ctlBMCEthSwitchModeIntf =
     "xyz.openbmc_project.Control.ThreePortSwitchPortsMode";
-const char* ctlBMC3PortSwitchMode = "ThreePortSwitchPortsMode";
+const char* ctlBMCEthSwitchMode = "ThreePortSwitchPortsMode";
 const char* systemdServiceBf = "org.freedesktop.systemd1";
 const char* systemdUnitIntfBf = "org.freedesktop.systemd1.Unit";
 const char* switchModeSystemdObj =
@@ -62,59 +62,59 @@ static int executeCmd(const char* path, ArgTypes&&... tArgs)
 namespace ipmi
 {
 
-ipmi::RspType<uint8_t> ipmicmd3PortSwitchGetMode(ipmi::Context::ptr ctx)
+ipmi::RspType<uint8_t> ipmicmdEthSwitchGetMode(ipmi::Context::ptr ctx)
 {
     try
     {
         std::string strValue;
         if (auto ec = ipmi::getDbusProperty(
-                ctx, ctlBMC3PortSwitchModeService, ctlBMC3PortSwitchModeBMCObj,
-                ctlBMC3PortSwitchModeIntf, ctlBMC3PortSwitchMode, strValue);
+                ctx, ctlBMCEthSwitchModeService, ctlBMCEthSwitchModeBMCObj,
+                ctlBMCEthSwitchModeIntf, ctlBMCEthSwitchMode, strValue);
             ec)
         {
-            log<level::ERR>("ipmicmd3PortSwitchGetMode: Get Dbus error",
-                            entry("SERVICE=%s", ctlBMC3PortSwitchModeService));
+            log<level::ERR>("ipmicmdEthSwitchGetMode: Get Dbus error",
+                            entry("SERVICE=%s", ctlBMCEthSwitchModeService));
             return ipmi::responseResponseError();
         }
         if (strValue ==
             "xyz.openbmc_project.Control.ThreePortSwitchPortsMode.Modes.All")
         {
-            return ipmi::responseSuccess(ipmi::nvidia::enum3PortSwitchAllowAll);
+            return ipmi::responseSuccess(ipmi::nvidia::enumEthSwitchAllowAll);
         }
         if (strValue ==
             "xyz.openbmc_project.Control.ThreePortSwitchPortsMode.Modes.BMC")
         {
-            return ipmi::responseSuccess(ipmi::nvidia::enum3PortSwitchAllowBMC);
+            return ipmi::responseSuccess(ipmi::nvidia::enumEthSwitchAllowBMC);
         }
         if (strValue ==
             "xyz.openbmc_project.Control.ThreePortSwitchPortsMode.Modes.DPU")
         {
-            return ipmi::responseSuccess(ipmi::nvidia::enum3PortSwitchAllowDPU);
+            return ipmi::responseSuccess(ipmi::nvidia::enumEthSwitchAllowDPU);
         }
         if (strValue ==
             "xyz.openbmc_project.Control.ThreePortSwitchPortsMode.Modes.None")
         {
-            return ipmi::responseSuccess(ipmi::nvidia::enum3PortSwitchDenyNone);
+            return ipmi::responseSuccess(ipmi::nvidia::enumEthSwitchDenyNone);
         }
         if (strValue ==
             "xyz.openbmc_project.Control.ThreePortSwitchPortsMode.Modes.Disabled")
         {
-            return ipmi::responseSuccess(ipmi::nvidia::enum3PortSwitchDisabled);
+            return ipmi::responseSuccess(ipmi::nvidia::enumEthSwitchDisabled);
         }
 
-        log<level::ERR>("ipmicmd3PortSwitchGetMode: Invalid Mode");
+        log<level::ERR>("ipmicmdEthSwitchGetMode: Invalid Mode");
         return ipmi::responseResponseError();
     }
     catch (const std::exception& e)
     {
-        log<level::ERR>("ipmicmd3PortSwitchGetMode error",
+        log<level::ERR>("ipmicmdEthSwitchGetMode error",
                         entry("ERROR=%s", e.what()));
         return ipmi::response(ipmi::ccResponseError);
     }
 }
 
-ipmi::RspType<uint8_t> ipmicmd3PortSwitchSetMode(ipmi::Context::ptr ctx,
-                                                 uint8_t parameter)
+ipmi::RspType<uint8_t> ipmicmdEthSwitchSetMode(ipmi::Context::ptr ctx,
+                                               uint8_t parameter)
 {
     if (ctx->channel != localChannel)
     {
@@ -124,52 +124,52 @@ ipmi::RspType<uint8_t> ipmicmd3PortSwitchSetMode(ipmi::Context::ptr ctx,
     std::string strValue;
     switch (parameter)
     {
-        case ipmi::nvidia::enum3PortSwitchAllowAll:
+        case ipmi::nvidia::enumEthSwitchAllowAll:
             strValue =
                 "xyz.openbmc_project.Control.ThreePortSwitchPortsMode.Modes.All";
             break;
-        case ipmi::nvidia::enum3PortSwitchAllowBMC:
+        case ipmi::nvidia::enumEthSwitchAllowBMC:
             strValue =
                 "xyz.openbmc_project.Control.ThreePortSwitchPortsMode.Modes.BMC";
             break;
-        case ipmi::nvidia::enum3PortSwitchAllowDPU:
+        case ipmi::nvidia::enumEthSwitchAllowDPU:
             strValue =
                 "xyz.openbmc_project.Control.ThreePortSwitchPortsMode.Modes.DPU";
             break;
-        case ipmi::nvidia::enum3PortSwitchDenyNone:
+        case ipmi::nvidia::enumEthSwitchDenyNone:
             strValue =
                 "xyz.openbmc_project.Control.ThreePortSwitchPortsMode.Modes.None";
             break;
-        case ipmi::nvidia::enum3PortSwitchDisabled:
+        case ipmi::nvidia::enumEthSwitchDisabled:
             strValue =
                 "xyz.openbmc_project.Control.ThreePortSwitchPortsMode.Modes.Disabled";
             break;
         default:
-            log<level::ERR>("ipmicmd3PortSwitchSetMode: Invalid Mode");
+            log<level::ERR>("ipmicmdEthSwitchSetMode: Invalid Mode");
             return ipmi::responseInvalidFieldRequest();
     }
 
-    // Set 3-port switch mode
+    // Set the switch mode
     try
     {
         if (auto ec = ipmi::setDbusProperty(
-                ctx, ctlBMC3PortSwitchModeService, ctlBMC3PortSwitchModeBMCObj,
-                ctlBMC3PortSwitchModeIntf, ctlBMC3PortSwitchMode, strValue);
+                ctx, ctlBMCEthSwitchModeService, ctlBMCEthSwitchModeBMCObj,
+                ctlBMCEthSwitchModeIntf, ctlBMCEthSwitchMode, strValue);
             ec)
         {
-            log<level::ERR>("ipmicmd3PortSwitchSetMode: Set Dbus error",
+            log<level::ERR>("ipmicmdEthSwitchSetMode: Set Dbus error",
                             entry("ERROR=%s", ec.message().c_str()));
             return ipmi::responseUnspecifiedError();
         }
     }
     catch (const std::exception& e)
     {
-        log<level::ERR>("ipmicmd3PortSwitchSetMode error",
+        log<level::ERR>("ipmicmdEthSwitchSetMode error",
                         entry("ERROR=%s", e.what()));
         return ipmi::responseUnspecifiedError();
     }
 
-    // Restart 3-port switch control service
+    // Restart the switch control service
     try
     {
         auto method = ctx->bus->new_method_call(systemdServiceBf,
@@ -180,7 +180,7 @@ ipmi::RspType<uint8_t> ipmicmd3PortSwitchSetMode(ipmi::Context::ptr ctx,
     }
     catch (const std::exception& e)
     {
-        log<level::ERR>("Failed to restart 3-port switch control service",
+        log<level::ERR>("Failed to restart the switch control service",
                         phosphor::logging::entry("EXCEPTION=%s", e.what()));
         return ipmi::responseUnspecifiedError();
     }
@@ -188,9 +188,7 @@ ipmi::RspType<uint8_t> ipmicmd3PortSwitchSetMode(ipmi::Context::ptr ctx,
     return ipmi::responseSuccess(parameter);
 }
 
-// BF Reset Control (0xA1) — Lupine only supports sub-option 0x03
-// (3-port switch reset). arm_soft_reset (0x02) is not available on BF4;
-// see mlnx_bf_reset_control.sh for supported operations per platform.
+// BF Reset Control (0xA1): only sub-option 0x03, the switch reset.
 ipmi::RspType<uint8_t> ipmiBFResetControl(ipmi::Context::ptr ctx,
                                           uint8_t resetOption)
 {
@@ -210,16 +208,16 @@ ipmi::RspType<uint8_t> ipmiBFResetControl(ipmi::Context::ptr ctx,
         return ipmi::response(ipmi::ccResponseError);
     }
 
-    ipmicmd3PortSwitchSetMode(ctx, ipmi::nvidia::enum3PortSwitchAllowAll);
+    ipmicmdEthSwitchSetMode(ctx, ipmi::nvidia::enumEthSwitchAllowAll);
 
     return ipmi::response(ipmi::ccSuccess);
 }
 
 } // namespace ipmi
 
-void register3PortSwitchHandlers() __attribute__((constructor(103)));
+void registerEthSwitchHandlers() __attribute__((constructor(103)));
 
-void register3PortSwitchHandlers()
+void registerEthSwitchHandlers()
 {
     using namespace phosphor::logging;
 
@@ -232,15 +230,15 @@ void register3PortSwitchHandlers()
                           ipmi::nvidia::app::cmdBFResetControl,
                           ipmi::Privilege::Admin, ipmi::ipmiBFResetControl);
 
-    // <3-Port Switch Mode Get> (0x97)
+    // <Switch Mode Get> (0x97)
     ipmi::registerHandler(ipmi::prioOemBase, ipmi::nvidia::netFnOemGlobal,
-                          ipmi::nvidia::app::cmd3PortSwitchGetMode,
+                          ipmi::nvidia::app::cmdEthSwitchGetMode,
                           ipmi::Privilege::Admin,
-                          ipmi::ipmicmd3PortSwitchGetMode);
+                          ipmi::ipmicmdEthSwitchGetMode);
 
-    // <3-Port Switch Mode Set> (0x98)
+    // <Switch Mode Set> (0x98)
     ipmi::registerHandler(ipmi::prioOemBase, ipmi::nvidia::netFnOemGlobal,
-                          ipmi::nvidia::app::cmd3PortSwitchSetMode,
+                          ipmi::nvidia::app::cmdEthSwitchSetMode,
                           ipmi::Privilege::sysIface,
-                          ipmi::ipmicmd3PortSwitchSetMode);
+                          ipmi::ipmicmdEthSwitchSetMode);
 }

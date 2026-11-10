@@ -145,15 +145,15 @@ void registerNvOemPlatformFunctionsSpectre()
                           ipmi::Privilege::Admin,
                           ipmi::ipmicmdRejectCtxNoParamSpectre);
 
-    // < 3-Port Switch Mode Get >
+    // < Switch Mode Get >
     ipmi::registerHandler(ipmi::prioOemBase, ipmi::nvidia::netFnOemGlobal,
-                          ipmi::nvidia::app::cmd3PortSwitchGetMode,
+                          ipmi::nvidia::app::cmdEthSwitchGetMode,
                           ipmi::Privilege::Admin,
                           ipmi::ipmicmdRejectCtxNoParamSpectre);
 
-    // < 3-Port Switch Mode Set >
+    // < Switch Mode Set >
     ipmi::registerHandler(ipmi::prioOemBase, ipmi::nvidia::netFnOemGlobal,
-                          ipmi::nvidia::app::cmd3PortSwitchSetMode,
+                          ipmi::nvidia::app::cmdEthSwitchSetMode,
                           ipmi::Privilege::sysIface,
                           ipmi::ipmicmdRejectCtxOneParamSpectre);
 

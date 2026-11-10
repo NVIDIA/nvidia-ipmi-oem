@@ -33,7 +33,7 @@ option (BF4-1-OEM-COMMANDS
         OFF)
 
 option (BF4-OEM-COMMANDS
-        "BlueField-4 OEM commands (3-port OOB switch)"
+        "BlueField-4 OEM commands (OOB Ethernet switch)"
         OFF)
 
 option (disable-smbpbi-passthru
@@ -159,19 +159,19 @@ else()
     SET (flag_library_sources
                 src/oemcommands.cpp src/sbmr-bootprogress.cpp
                 src/BF/oemcommands.cpp src/BF/BF2/oemcommands.cpp
-                src/BF/3PortSwitchOem.cpp src/BF/chassiscommands.cpp
+                src/BF/EthSwitchOem.cpp src/BF/chassiscommands.cpp
     )
     elseif(BF3-OEM-COMMANDS)
     SET(flag_library_sources
                 src/oemcommands.cpp src/sbmr-bootprogress.cpp
-                src/BF/oemcommands.cpp src/BF/3PortSwitchOem.cpp
+                src/BF/oemcommands.cpp src/BF/EthSwitchOem.cpp
                 src/BF/chassiscommands.cpp
         )
     elseif(BF4-OEM-COMMANDS)
     # UEFI/BIOS password and OOB Ethernet switch commands.
     SET(flag_library_sources
                 src/oemcommands.cpp src/sbmr-bootprogress.cpp
-                src/BF/BF4/uefi_password_bf4.cpp src/BF/3PortSwitchOem.cpp
+                src/BF/BF4/uefi_password_bf4.cpp src/BF/EthSwitchOem.cpp
         )
     else()
     SET(flag_library_sources
